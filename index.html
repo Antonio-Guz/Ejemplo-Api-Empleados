@@ -1,0 +1,1033 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Flujo de información — Módulo Empleados | PTC PetCore</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* ============================================================
+   TOKENS  (paleta oscura "terminal petróleo")
+   ============================================================ */
+:root{
+  --bg:#0b0f14;
+  --bg-soft:#111820;
+  --panel:#141c26;
+  --panel-2:#1a2430;
+  --line:#25313f;
+  --line-soft:#1d2732;
+  --txt:#dbe4ee;
+  --txt-dim:#8fa3b8;
+  --txt-faint:#61748a;
+  --accent:#4fd1c5;      /* teal  -> capa de datos */
+  --accent-2:#a78bfa;    /* violeta -> service */
+  --accent-3:#fbbf24;    /* ámbar -> controller / http */
+  --accent-4:#f472b6;    /* rosa -> DTO */
+  --ok:#34d399;
+  --warn:#fbbf24;
+  --err:#f87171;
+  --radius:14px;
+  --mono:'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,monospace;
+  --sans:'Inter',system-ui,-apple-system,Segoe UI,sans-serif;
+  --display:'Space Grotesk','Inter',system-ui,sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth;scroll-padding-top:2rem}
+body{
+  background:var(--bg);
+  color:var(--txt);
+  font-family:var(--sans);
+  font-size:16px;
+  line-height:1.7;
+  -webkit-font-smoothing:antialiased;
+  background-image:
+    radial-gradient(900px 500px at 12% -8%, rgba(79,209,197,.07), transparent 60%),
+    radial-gradient(800px 500px at 92% 4%, rgba(167,139,250,.07), transparent 60%);
+  background-attachment:fixed;
+}
+
+/* ============================================================
+   LAYOUT
+   ============================================================ */
+.shell{display:flex;min-height:100vh;max-width:1500px;margin:0 auto}
+.sidebar{
+  width:290px;flex-shrink:0;position:sticky;top:0;height:100vh;overflow-y:auto;
+  border-right:1px solid var(--line-soft);padding:2rem 1.25rem;background:rgba(11,15,20,.7);
+  backdrop-filter:blur(8px);
+}
+.sidebar::-webkit-scrollbar{width:6px}
+.sidebar::-webkit-scrollbar-thumb{background:var(--line);border-radius:99px}
+.brand{font-family:var(--display);font-weight:700;font-size:1.05rem;letter-spacing:-.01em;margin-bottom:.15rem}
+.brand span{color:var(--accent)}
+.brand-sub{font-family:var(--mono);font-size:.7rem;color:var(--txt-faint);text-transform:uppercase;letter-spacing:.12em;margin-bottom:1.8rem}
+.nav-group{font-family:var(--mono);font-size:.65rem;text-transform:uppercase;letter-spacing:.14em;color:var(--txt-faint);margin:1.4rem 0 .5rem .6rem}
+.sidebar a{
+  display:block;padding:.42rem .65rem;border-radius:8px;color:var(--txt-dim);
+  text-decoration:none;font-size:.86rem;border-left:2px solid transparent;transition:.15s
+}
+.sidebar a:hover{color:var(--txt);background:var(--panel)}
+.sidebar a.on{color:var(--accent);border-left-color:var(--accent);background:var(--panel)}
+.main{flex:1;min-width:0;padding:3rem 3.2rem 6rem}
+
+/* ============================================================
+   TIPOGRAFÍA
+   ============================================================ */
+h1{font-family:var(--display);font-size:2.7rem;font-weight:700;letter-spacing:-.03em;line-height:1.1;margin-bottom:.8rem}
+h2{font-family:var(--display);font-size:1.75rem;font-weight:700;letter-spacing:-.02em;margin:0 0 .3rem;scroll-margin-top:2rem}
+h3{font-family:var(--display);font-size:1.15rem;font-weight:600;margin:2rem 0 .7rem;color:var(--txt)}
+h4{font-family:var(--mono);font-size:.8rem;text-transform:uppercase;letter-spacing:.1em;color:var(--txt-faint);margin:1.6rem 0 .6rem}
+p{margin-bottom:1rem;color:var(--txt-dim)}
+p strong,li strong{color:var(--txt);font-weight:600}
+a.inline{color:var(--accent);text-decoration:none;border-bottom:1px dotted var(--accent)}
+ul,ol{margin:0 0 1.1rem 1.25rem;color:var(--txt-dim)}
+li{margin-bottom:.5rem}
+li::marker{color:var(--accent)}
+code{font-family:var(--mono);font-size:.86em;background:var(--panel-2);color:var(--accent);padding:.1em .38em;border-radius:5px;border:1px solid var(--line-soft)}
+
+section{margin-bottom:4.5rem;padding-top:1rem}
+.eyebrow{font-family:var(--mono);font-size:.7rem;letter-spacing:.16em;text-transform:uppercase;color:var(--accent);margin-bottom:.5rem}
+.lead{font-size:1.05rem;color:var(--txt-dim);max-width:70ch}
+.rule{height:1px;background:linear-gradient(90deg,var(--line),transparent);margin:1.2rem 0 1.8rem}
+
+/* ============================================================
+   COMPONENTES
+   ============================================================ */
+.card{background:var(--panel);border:1px solid var(--line-soft);border-radius:var(--radius);padding:1.4rem 1.5rem;margin-bottom:1.2rem}
+.card h3{margin-top:0}
+.grid{display:grid;gap:1rem}
+.g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+
+pre{
+  background:#0a0e13;border:1px solid var(--line);border-radius:10px;
+  padding:1.05rem 1.2rem;overflow-x:auto;margin-bottom:1.1rem;font-size:.83rem;line-height:1.65
+}
+pre code{background:none;border:none;padding:0;color:#c9d6e4;font-size:inherit}
+pre::-webkit-scrollbar{height:8px}
+pre::-webkit-scrollbar-thumb{background:var(--line);border-radius:99px}
+.k{color:#c792ea}   /* keyword */
+.a{color:#fbbf24}   /* anotación */
+.s{color:#a5d6a7}   /* string */
+.c{color:#5b6b7d;font-style:italic} /* comentario */
+.t{color:#4fd1c5}   /* tipo */
+.f{color:#82aaff}   /* método */
+.n{color:#f78c6c}   /* número */
+
+table{width:100%;border-collapse:collapse;margin-bottom:1.2rem;font-size:.88rem}
+th{
+  text-align:left;font-family:var(--mono);font-size:.7rem;text-transform:uppercase;letter-spacing:.1em;
+  color:var(--txt-faint);padding:.6rem .8rem;border-bottom:1px solid var(--line)
+}
+td{padding:.65rem .8rem;border-bottom:1px solid var(--line-soft);color:var(--txt-dim);vertical-align:top}
+td code{white-space:nowrap}
+tbody tr:hover{background:var(--panel)}
+
+.tag{display:inline-block;font-family:var(--mono);font-size:.68rem;padding:.16rem .5rem;border-radius:99px;border:1px solid;letter-spacing:.04em}
+.tag.get{color:var(--ok);border-color:rgba(52,211,153,.35);background:rgba(52,211,153,.08)}
+.tag.post{color:var(--accent-3);border-color:rgba(251,191,36,.35);background:rgba(251,191,36,.08)}
+.tag.put{color:var(--accent-2);border-color:rgba(167,139,250,.35);background:rgba(167,139,250,.08)}
+.tag.del{color:var(--err);border-color:rgba(248,113,113,.35);background:rgba(248,113,113,.08)}
+
+.note{border-left:3px solid var(--accent);background:rgba(79,209,197,.05);padding:.9rem 1.1rem;border-radius:0 10px 10px 0;margin-bottom:1.2rem}
+.note.warn{border-color:var(--warn);background:rgba(251,191,36,.05)}
+.note.bad{border-color:var(--err);background:rgba(248,113,113,.05)}
+.note p:last-child{margin-bottom:0}
+.note .lbl{font-family:var(--mono);font-size:.68rem;text-transform:uppercase;letter-spacing:.12em;color:var(--accent);display:block;margin-bottom:.3rem}
+.note.warn .lbl{color:var(--warn)} .note.bad .lbl{color:var(--err)}
+
+/* pila de capas */
+.stack{display:flex;flex-direction:column;gap:.55rem;margin:1.5rem 0}
+.layer{
+  border:1px solid var(--line);border-radius:12px;padding:.95rem 1.15rem;background:var(--panel);
+  display:flex;align-items:center;gap:1rem;position:relative
+}
+.layer .idx{font-family:var(--mono);font-size:.72rem;color:var(--txt-faint);width:2.2rem;flex-shrink:0}
+.layer .ttl{font-family:var(--display);font-weight:600;font-size:.98rem;width:12.5rem;flex-shrink:0}
+.layer .dsc{font-size:.85rem;color:var(--txt-dim)}
+.layer.l1{border-left:3px solid var(--accent-3)}
+.layer.l2{border-left:3px solid var(--accent-2)}
+.layer.l3{border-left:3px solid var(--accent)}
+.layer.l4{border-left:3px solid var(--accent-4)}
+.arrow{text-align:center;color:var(--txt-faint);font-family:var(--mono);font-size:.85rem;line-height:1}
+
+/* traza paso a paso */
+.trace{border-left:1px solid var(--line);margin:1.5rem 0 1.5rem .5rem;padding-left:1.6rem}
+.step{position:relative;margin-bottom:1.5rem}
+.step::before{
+  content:attr(data-n);position:absolute;left:-2.42rem;top:.05rem;width:1.65rem;height:1.65rem;
+  background:var(--bg);border:1px solid var(--line);border-radius:50%;
+  display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:.7rem;color:var(--accent)
+}
+.step h5{font-family:var(--display);font-size:.98rem;font-weight:600;margin-bottom:.35rem}
+.step p{margin-bottom:.6rem;font-size:.92rem}
+.step pre{font-size:.79rem;margin-bottom:.6rem}
+
+.pill-row{display:flex;flex-wrap:wrap;gap:.4rem;margin-bottom:1rem}
+.pill{font-family:var(--mono);font-size:.72rem;padding:.25rem .6rem;border-radius:7px;background:var(--panel-2);border:1px solid var(--line-soft);color:var(--txt-dim)}
+
+.vs{display:grid;grid-template-columns:1fr 1fr;gap:1rem}
+.vs .col{border:1px solid var(--line-soft);border-radius:var(--radius);padding:1.2rem;background:var(--panel)}
+.vs .col.entity{border-top:3px solid var(--accent)}
+.vs .col.dto{border-top:3px solid var(--accent-4)}
+.vs h4{margin-top:0}
+
+footer{border-top:1px solid var(--line-soft);padding-top:1.6rem;color:var(--txt-faint);font-size:.82rem}
+
+@media(max-width:980px){
+  .shell{flex-direction:column}
+  .sidebar{position:static;width:100%;height:auto;border-right:none;border-bottom:1px solid var(--line-soft)}
+  .main{padding:2rem 1.25rem 4rem}
+  .g2,.g3,.vs{grid-template-columns:1fr}
+  h1{font-size:2rem}
+  .layer{flex-direction:column;align-items:flex-start;gap:.35rem}
+  .layer .ttl{width:auto}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+</style>
+</head>
+<body>
+<div class="shell">
+
+<!-- ============ NAV ============ -->
+<nav class="sidebar" aria-label="Índice">
+  <div class="brand">PTC <span>PetCore</span></div>
+  <div class="brand-sub">Módulo Empleados</div>
+
+  <div class="nav-group">Fundamentos</div>
+  <a href="#panorama">1 · Panorama de capas</a>
+  <a href="#recorrido">2 · Recorrido de una petición</a>
+
+  <div class="nav-group">Los archivos</div>
+  <a href="#entity">3 · Entity</a>
+  <a href="#dto">4 · DTO</a>
+  <a href="#diferencia">5 · Entity vs DTO</a>
+  <a href="#repository">6 · Repository</a>
+  <a href="#service">7 · Service</a>
+  <a href="#controller">8 · Controller</a>
+  <a href="#apiresponse">9 · ApiResponse</a>
+
+  <div class="nav-group">Flujos completos</div>
+  <a href="#flujo-post">10 · POST · crear</a>
+  <a href="#flujo-get">11 · GET · leer</a>
+  <a href="#flujo-put">12 · PUT · actualizar</a>
+  <a href="#flujo-delete">13 · DELETE · eliminar</a>
+  <a href="#flujo-busqueda">14 · Búsquedas parciales</a>
+
+  <div class="nav-group">Referencia</div>
+  <a href="#endpoints">15 · Tabla de endpoints</a>
+  <a href="#inyeccion">16 · Inyección de dependencias</a>
+  <a href="#mejoras">17 · Puntos a revisar</a>
+</nav>
+
+<!-- ============ MAIN ============ -->
+<main class="main">
+
+<header style="margin-bottom:3.5rem">
+  <div class="eyebrow">Documentación técnica · Spring Boot + JPA</div>
+  <h1>Cómo viaja la información<br>en el módulo <span style="color:var(--accent)">Empleados</span></h1>
+  <p class="lead">Un recorrido completo desde el JSON que entra por HTTP hasta la fila que se escribe en <code>TBL_EMPLEADOS</code>, y de regreso. Cada capa, cada anotación y cada conversión, en el orden real en que ocurren.</p>
+  <div class="pill-row" style="margin-top:1.2rem">
+    <span class="pill">EmpleadosController</span>
+    <span class="pill">EmpleadosService</span>
+    <span class="pill">EmpleadosRepository</span>
+    <span class="pill">EmpleadosEntity</span>
+    <span class="pill">EmpleadosDTO</span>
+  </div>
+</header>
+
+<!-- ==================== 1 ==================== -->
+<section id="panorama">
+  <div class="eyebrow">01</div>
+  <h2>Panorama de capas</h2>
+  <div class="rule"></div>
+
+  <p>El módulo está organizado en <strong>cinco archivos</strong> y cada uno tiene una única responsabilidad. Esta separación existe porque cada capa habla un idioma distinto: el Controller habla HTTP, el Service habla reglas de negocio, el Repository habla base de datos. Mezclarlas produce código imposible de mantener o probar.</p>
+
+  <div class="stack">
+    <div class="layer l1">
+      <span class="idx">HTTP</span>
+      <span class="ttl">EmpleadosController</span>
+      <span class="dsc">Recibe la petición, valida el cuerpo, delega y arma la respuesta con su código de estado.</span>
+    </div>
+    <div class="arrow">↓ &nbsp; entrega un <code>EmpleadosDTO</code></div>
+    <div class="layer l2">
+      <span class="idx">LÓGICA</span>
+      <span class="ttl">EmpleadosService</span>
+      <span class="dsc">Traduce DTO ⇄ Entity, decide qué hacer cuando un registro no existe y coordina las llamadas al repositorio.</span>
+    </div>
+    <div class="arrow">↓ &nbsp; entrega un <code>EmpleadosEntity</code></div>
+    <div class="layer l3">
+      <span class="idx">DATOS</span>
+      <span class="ttl">EmpleadosRepository</span>
+      <span class="dsc">Interfaz que extiende <code>JpaRepository</code>. Spring genera su implementación y ejecuta el SQL.</span>
+    </div>
+    <div class="arrow">↓ &nbsp; mapea filas a objetos mediante</div>
+    <div class="layer l4">
+      <span class="idx">MAPEO</span>
+      <span class="ttl">EmpleadosEntity</span>
+      <span class="dsc">Espejo exacto de la tabla <code>TBL_EMPLEADOS</code>. Una propiedad por columna.</span>
+    </div>
+    <div class="arrow">⇅ &nbsp; nunca sale de la aplicación; hacia afuera viaja</div>
+    <div class="layer l1">
+      <span class="idx">SALIDA</span>
+      <span class="ttl">EmpleadosDTO</span>
+      <span class="dsc">Contrato público de la API. Lleva las validaciones de Jakarta y define qué campos ve el cliente.</span>
+    </div>
+  </div>
+
+  <div class="note">
+    <span class="lbl">Regla de oro</span>
+    <p>Cada capa solo conoce a la que está inmediatamente debajo. El Controller nunca importa <code>EmpleadosRepository</code>, y el Repository nunca sabe que existe un DTO. Esa dirección única de dependencia es lo que permite cambiar la base de datos sin tocar los endpoints.</p>
+  </div>
+</section>
+
+<!-- ==================== 2 ==================== -->
+<section id="recorrido">
+  <div class="eyebrow">02</div>
+  <h2>Recorrido de una petición</h2>
+  <div class="rule"></div>
+
+  <p>Antes de entrar al detalle de cada archivo, conviene ver el viaje completo de un dato. El ejemplo es la creación de un empleado, porque atraviesa absolutamente todas las capas.</p>
+
+<pre><code><span class="c">// 1. El cliente (Postman, el navegador, el front) envía:</span>
+POST /api/empleados
+Content-Type: application/json
+{ <span class="s">"emp_nombre"</span>: <span class="s">"Juan"</span>, <span class="s">"emp_correo"</span>: <span class="s">"juan@petcore.sv"</span>, ... }
+
+        ↓  Spring convierte ese JSON en un objeto Java (deserialización)
+
+<span class="c">// 2. Controller</span>
+nuevoEmpleado(<span class="a">@Valid</span> <span class="a">@RequestBody</span> EmpleadosDTO json)
+        ↓  json  <span class="c">// ya es un EmpleadosDTO en memoria</span>
+
+<span class="c">// 3. Service</span>
+nuevoEmpleado(dto) → convertirAEntity(dto)
+        ↓  EmpleadosEntity  <span class="c">// mismos datos, otro tipo de objeto</span>
+
+<span class="c">// 4. Repository</span>
+repo.save(entity)
+        ↓  Hibernate genera:  INSERT INTO TBL_EMPLEADOS (...) VALUES (...)
+
+<span class="c">// 5. La base de datos devuelve la fila creada, ya con su EMP_ID</span>
+        ↑  EmpleadosEntity  <span class="c">// ahora con emp_id = 14</span>
+
+<span class="c">// 6. Service</span>
+convertirADTO(respuesta)
+        ↑  EmpleadosDTO
+
+<span class="c">// 7. Controller lo envuelve</span>
+new ApiResponse&lt;&gt;(<span class="k">true</span>, <span class="s">"Procceso completado"</span>, dto)
+        ↑  Spring serializa a JSON  →  200 OK</code></pre>
+
+  <p>Ese ida y vuelta es siempre el mismo. Lo único que cambia entre un endpoint y otro es <strong>qué método del repositorio se invoca</strong> y <strong>si el resultado es un objeto o una lista</strong>.</p>
+</section>
+
+<!-- ==================== 3 ==================== -->
+<section id="entity">
+  <div class="eyebrow">03</div>
+  <h2>EmpleadosEntity · el espejo de la tabla</h2>
+  <div class="rule"></div>
+
+  <p>Esta clase no contiene lógica. Su único trabajo es decirle a Hibernate: <em>«esta clase representa esta tabla, y este atributo representa esta columna»</em>. A partir de ahí, Hibernate puede traducir objetos a filas y filas a objetos sin que nadie escriba SQL a mano.</p>
+
+<pre><code><span class="a">@Entity</span>
+<span class="a">@Getter</span> <span class="a">@Setter</span> <span class="a">@ToString</span>
+<span class="a">@Table</span>(name = <span class="s">"TBL_EMPLEADOS"</span>)
+<span class="k">public class</span> <span class="t">EmpleadosEntity</span> {
+
+    <span class="a">@Id</span>
+    <span class="a">@GeneratedValue</span>(strategy = GenerationType.IDENTITY)
+    <span class="k">private</span> <span class="t">Long</span> emp_id;
+
+    <span class="a">@Column</span>(name = <span class="s">"EMP_NOMBRE"</span>)
+    <span class="k">private</span> <span class="t">String</span> emp_nombre;
+
+    <span class="c">// ... 20 columnas más, todas con el mismo patrón</span>
+}</code></pre>
+
+  <h3>Qué hace cada anotación</h3>
+  <table>
+    <thead><tr><th>Anotación</th><th>Función exacta</th></tr></thead>
+    <tbody>
+      <tr><td><code>@Entity</code></td><td>Registra la clase en el contexto de persistencia de JPA. Sin ella, Hibernate ignora la clase por completo y las consultas JPQL que la nombran fallan al arrancar.</td></tr>
+      <tr><td><code>@Table(name="TBL_EMPLEADOS")</code></td><td>Vincula la clase a una tabla concreta. Si se omite, JPA asume que la tabla se llama igual que la clase (<code>EmpleadosEntity</code>), lo cual no coincidiría con el esquema real.</td></tr>
+      <tr><td><code>@Id</code></td><td>Marca la llave primaria. Es lo que permite que <code>findById()</code>, <code>save()</code> y <code>deleteById()</code> sepan por dónde identificar un registro.</td></tr>
+      <tr><td><code>@GeneratedValue(IDENTITY)</code></td><td>Delega la generación del ID a la base de datos (columna <code>AUTO_INCREMENT</code> o <code>IDENTITY</code>). Por eso el <code>emp_id</code> viaja en <code>null</code> al insertar y regresa con valor.</td></tr>
+      <tr><td><code>@Column(name="...")</code></td><td>Asocia el atributo Java con el nombre real de la columna. Es indispensable aquí porque el esquema usa MAYÚSCULAS y el código minúsculas.</td></tr>
+      <tr><td><code>@Getter @Setter</code></td><td>Lombok genera en tiempo de compilación los métodos <code>getEmp_nombre()</code>, <code>setEmp_nombre(...)</code>, etc. Hibernate y Jackson los necesitan para leer y escribir los valores.</td></tr>
+      <tr><td><code>@ToString</code></td><td>Genera un <code>toString()</code> legible, útil en logs y depuración.</td></tr>
+    </tbody>
+  </table>
+
+  <div class="note warn">
+    <span class="lbl">Detalle importante</span>
+    <p>La entidad <strong>no tiene validaciones</strong>. Eso es intencional: las validaciones de formato son un asunto del contrato de entrada, no del mapeo de tablas. Las restricciones de verdad (<code>UNIQUE</code>, <code>CHECK</code>, <code>NOT NULL</code>) viven en la base de datos misma.</p>
+  </div>
+
+  <div class="note bad">
+    <span class="lbl">Observación de arquitectura</span>
+    <p>Los campos <code>emp_rol_id</code>, <code>emp_tur_id</code>, <code>emp_ban_id</code> y <code>emp_tipo_cuenta</code> son llaves foráneas guardadas como <code>Long</code> plano. Funciona, pero JPA no las reconoce como relaciones: no es posible hacer <code>empleado.getRol().getNombre()</code> ni aprovechar <code>FetchType.LAZY</code>. La forma que espera la rúbrica de la defensa es <code>@ManyToOne</code> con el objeto relacionado (ver la sección 17).</p>
+  </div>
+</section>
+
+<!-- ==================== 4 ==================== -->
+<section id="dto">
+  <div class="eyebrow">04</div>
+  <h2>EmpleadosDTO · el contrato con el mundo exterior</h2>
+  <div class="rule"></div>
+
+  <p>DTO significa <em>Data Transfer Object</em>. Es la forma que tienen los datos <strong>mientras viajan por la red</strong>. Define exactamente qué campos acepta la API, qué reglas debe cumplir cada uno y qué mensaje se devuelve cuando alguna falla.</p>
+
+<pre><code><span class="a">@Getter</span> <span class="a">@Setter</span> <span class="a">@ToString</span>
+<span class="k">public class</span> <span class="t">EmpleadosDTO</span> {
+
+    <span class="k">private</span> <span class="t">Long</span> emp_id;   <span class="c">// sin validación: lo genera la BD</span>
+
+    <span class="a">@NotBlank</span>(message = <span class="s">"ERR01: El nombre del empleado es obligatorio"</span>)
+    <span class="a">@Size</span>(max = <span class="n">50</span>, min = <span class="n">2</span>, message = <span class="s">"ERR02: ..."</span>)
+    <span class="k">private</span> <span class="t">String</span> emp_nombre;
+
+    <span class="a">@NotBlank</span>(...) <span class="a">@Email</span>(message = <span class="s">"ERR02: El formato del correo no es válido"</span>)
+    <span class="k">private</span> <span class="t">String</span> emp_correo;
+
+    <span class="a">@Pattern</span>(regexp = <span class="s">"^[0-9]{8}-[0-9]$"</span>, message = <span class="s">"ERR02: formato 00000000-0"</span>)
+    <span class="k">private</span> <span class="t">String</span> emp_dui;
+    ...
+}</code></pre>
+
+  <h3>El catálogo de validaciones que usa este DTO</h3>
+  <table>
+    <thead><tr><th>Anotación</th><th>Qué exige</th><th>Dónde se aplica aquí</th></tr></thead>
+    <tbody>
+      <tr><td><code>@NotBlank</code></td><td>Texto presente y con al menos un carácter que no sea espacio. Rechaza <code>null</code>, <code>""</code> y <code>"   "</code>.</td><td>nombre, apellido, correo, contraseña, móvil, DUI, usuario, residencia, estado, titular, número de cuenta</td></tr>
+      <tr><td><code>@NotNull</code></td><td>Solo exige que el valor exista. Se usa en tipos que no son texto, donde <code>@NotBlank</code> no aplica.</td><td>fecha de nacimiento, <code>emp_rol_id</code>, <code>emp_ban_id</code>, <code>emp_tipo_cuenta</code></td></tr>
+      <tr><td><code>@Size(min, max)</code></td><td>Longitud del texto. Refleja el tamaño declarado de la columna en la base.</td><td>nombre 2–50, contraseña 8–300, usuario 4–15, correo hasta 100</td></tr>
+      <tr><td><code>@Email</code></td><td>Estructura válida de correo electrónico.</td><td><code>emp_correo</code></td></tr>
+      <tr><td><code>@Pattern(regexp)</code></td><td>Expresión regular exacta. Es la validación más estricta disponible.</td><td>DUI <code>00000000-0</code>, género <code>Masculino|Femenino</code>, estado <code>Activo|Inactivo|Suspendido</code></td></tr>
+      <tr><td><code>@Past</code></td><td>Fecha estrictamente anterior a hoy.</td><td><code>emp_fecha_nac</code></td></tr>
+      <tr><td><code>@PastOrPresent</code></td><td>Fecha anterior o igual a hoy; no admite futuro.</td><td><code>emp_fecha_registro</code></td></tr>
+    </tbody>
+  </table>
+
+  <h3>Cuándo se ejecutan realmente estas validaciones</h3>
+  <p>No se ejecutan solas. Se disparan únicamente cuando el parámetro del Controller lleva <code>@Valid</code>:</p>
+<pre><code><span class="k">public</span> ResponseEntity&lt;ApiResponse&lt;EmpleadosDTO&gt;&gt; <span class="f">nuevoEmpleado</span>(
+        <span class="a">@Valid</span> <span class="a">@RequestBody</span> EmpleadosDTO json) { ... }
+        <span class="c">//  ↑ este @Valid es el interruptor</span></code></pre>
+  <p>El orden es determinante: Spring deserializa el JSON, <strong>ejecuta las validaciones</strong> y solo si todas pasan entra al cuerpo del método. Si alguna falla, el método nunca se ejecuta y Spring lanza una <code>MethodArgumentNotValidException</code> que se convierte en un <strong>400 Bad Request</strong>. Los datos corruptos jamás llegan al Service, y mucho menos a la base de datos.</p>
+</section>
+
+<!-- ==================== 5 ==================== -->
+<section id="diferencia">
+  <div class="eyebrow">05</div>
+  <h2>Entity vs DTO · por qué existen los dos</h2>
+  <div class="rule"></div>
+
+  <p>Ambas clases tienen prácticamente los mismos atributos, y esa duplicación aparente hace dudar sobre su utilidad. La razón es que responden a preguntas diferentes: la entidad responde <em>«¿cómo se guarda esto?»</em> y el DTO responde <em>«¿cómo se expone esto?»</em>. Son dos preguntas que cambian por motivos distintos y en momentos distintos.</p>
+
+  <div class="vs">
+    <div class="col entity">
+      <h4>EmpleadosEntity</h4>
+      <ul>
+        <li>Vive <strong>hacia adentro</strong>: Service ⇄ Repository ⇄ BD.</li>
+        <li>Su estructura la dicta el <strong>esquema de la base</strong>.</li>
+        <li>Anotaciones de <code>jakarta.persistence</code>.</li>
+        <li>Cambia cuando cambia una tabla.</li>
+        <li>Puede quedar «gestionada» por Hibernate: modificarla dentro de una transacción puede escribir en la BD sin llamar a <code>save()</code>.</li>
+      </ul>
+    </div>
+    <div class="col dto">
+      <h4>EmpleadosDTO</h4>
+      <ul>
+        <li>Vive <strong>hacia afuera</strong>: cliente ⇄ Controller ⇄ Service.</li>
+        <li>Su estructura la dicta el <strong>contrato de la API</strong>.</li>
+        <li>Anotaciones de <code>jakarta.validation</code>.</li>
+        <li>Cambia cuando cambia lo que el front necesita.</li>
+        <li>Es un objeto plano e inofensivo: modificarlo no toca nada.</li>
+      </ul>
+    </div>
+  </div>
+
+  <h3>Los tres problemas concretos que evita esta separación</h3>
+  <ol>
+    <li><strong>Fuga de datos sensibles.</strong> Si el Controller devolviera la entidad, cualquier columna nueva quedaría publicada automáticamente en el JSON. Con DTO, un campo solo se expone si alguien lo escribe explícitamente en el conversor.</li>
+    <li><strong>Acoplamiento del front a la base.</strong> Renombrar una columna obligaría a modificar el front. Con DTO en medio, basta ajustar el conversor y el contrato permanece intacto.</li>
+    <li><strong>Escrituras accidentales.</strong> Una entidad recibida directamente desde un JSON, con su <code>emp_id</code> incluido, puede sobrescribir el registro equivocado. El DTO es inerte y solo se convierte a entidad bajo control del Service.</li>
+  </ol>
+
+  <div class="note bad">
+    <span class="lbl">Caso presente en este código</span>
+    <p><code>convertirADTO()</code> copia <code>emp_contrasenia</code> hacia el DTO de salida. Eso significa que <strong>toda respuesta de la API devuelve la contraseña del empleado</strong>. Justamente el tipo de fuga que el patrón DTO existe para prevenir; el conversor de salida debería omitir ese campo.</p>
+  </div>
+</section>
+
+<!-- ==================== 6 ==================== -->
+<section id="repository">
+  <div class="eyebrow">06</div>
+  <h2>EmpleadosRepository · la puerta a la base de datos</h2>
+  <div class="rule"></div>
+
+<pre><code><span class="a">@Repository</span>
+<span class="k">public interface</span> <span class="t">EmpleadosRepository</span> <span class="k">extends</span> <span class="t">JpaRepository</span>&lt;EmpleadosEntity, Long&gt; { ... }
+                                              <span class="c">//        ↑ entidad      ↑ tipo del @Id</span></code></pre>
+
+  <p>Es una <strong>interfaz sin implementación</strong>. Al arrancar la aplicación, Spring Data detecta que extiende <code>JpaRepository</code> y genera en memoria una clase que la implementa, con el SQL ya resuelto. Por eso nunca aparece un <code>EmpleadosRepositoryImpl</code> en el proyecto.</p>
+
+  <h3>Métodos heredados que se usan en el Service</h3>
+  <table>
+    <thead><tr><th>Método</th><th>Retorno</th><th>SQL que ejecuta</th></tr></thead>
+    <tbody>
+      <tr><td><code>save(entity)</code></td><td><code>EmpleadosEntity</code></td><td><code>INSERT</code> si el <code>@Id</code> viene nulo; <code>UPDATE</code> si trae valor. Devuelve la entidad ya persistida, con el ID asignado.</td></tr>
+      <tr><td><code>findAll()</code></td><td><code>List&lt;EmpleadosEntity&gt;</code></td><td><code>SELECT * FROM TBL_EMPLEADOS</code></td></tr>
+      <tr><td><code>findById(id)</code></td><td><code>Optional&lt;EmpleadosEntity&gt;</code></td><td><code>SELECT ... WHERE EMP_ID = ?</code></td></tr>
+      <tr><td><code>existsById(id)</code></td><td><code>boolean</code></td><td><code>SELECT COUNT(*) ... WHERE EMP_ID = ?</code></td></tr>
+      <tr><td><code>deleteById(id)</code></td><td><code>void</code></td><td><code>DELETE FROM TBL_EMPLEADOS WHERE EMP_ID = ?</code></td></tr>
+    </tbody>
+  </table>
+
+  <h3>Las consultas propias con <code>@Query</code></h3>
+  <p>Cuando la búsqueda no es por ID, se declara la consulta a mano en JPQL. JPQL se parece a SQL, con una diferencia clave: <strong>opera sobre clases y atributos Java, no sobre tablas y columnas</strong>. Escribe <code>EmpleadosEntity</code> y <code>e.emp_correo</code>, y Hibernate lo traduce a <code>TBL_EMPLEADOS</code> y <code>EMP_CORREO</code> usando el mapeo de la entidad.</p>
+
+<pre><code><span class="a">@Query</span>(<span class="s">"SELECT e FROM EmpleadosEntity e WHERE e.emp_correo = :emp_correo"</span>)
+Optional&lt;EmpleadosEntity&gt; <span class="f">findByEmp_correo</span>(<span class="a">@Param</span>(<span class="s">"emp_correo"</span>) String emp_correo);</code></pre>
+
+  <ul>
+    <li><code>SELECT e</code> — devuelve el objeto completo, no columnas sueltas.</li>
+    <li><code>FROM EmpleadosEntity e</code> — la clase, con alias <code>e</code>.</li>
+    <li><code>:emp_correo</code> — parámetro con nombre. Se envía como parámetro preparado, lo que <strong>elimina la posibilidad de inyección SQL</strong>.</li>
+    <li><code>@Param("emp_correo")</code> — enlaza el argumento del método con ese nombre. Ambos textos deben coincidir exactamente.</li>
+    <li><code>Optional&lt;...&gt;</code> — el resultado puede no existir, y el tipo obliga a contemplarlo.</li>
+  </ul>
+
+  <h4>Las consultas de existencia</h4>
+<pre><code><span class="a">@Query</span>(<span class="s">"SELECT CASE WHEN COUNT(e) &gt; 0 THEN true ELSE false END "</span> +
+       <span class="s">"FROM EmpleadosEntity e WHERE e.emp_correo = :emp_correo"</span>)
+<span class="k">boolean</span> <span class="f">existsByEmp_correo</span>(<span class="a">@Param</span>(<span class="s">"emp_correo"</span>) String emp_correo);</code></pre>
+  <p>Cuentan las coincidencias y devuelven <code>true</code> o <code>false</code> en un solo viaje a la base. Su propósito es comprobar duplicados <em>antes</em> de insertar, para responder con un mensaje claro en lugar de dejar que estalle la restricción <code>UNIQUE</code> de la tabla.</p>
+
+  <div class="note warn">
+    <span class="lbl">Punto pendiente</span>
+    <p>Los tres métodos <code>existsBy...</code> están declarados pero <strong>ningún punto del Service los invoca</strong>. Hoy, registrar un correo repetido produce una excepción de base de datos que el Controller reporta como <code>500 Internal Server Error</code>, cuando lo correcto sería un <code>409 Conflict</code> con el motivo explicado.</p>
+  </div>
+
+  <h4>Las búsquedas parciales</h4>
+<pre><code><span class="a">@Query</span>(<span class="s">"SELECT e FROM EmpleadosEntity e "</span> +
+       <span class="s">"WHERE UPPER(e.emp_nombre) LIKE UPPER(CONCAT('%', :emp_nombre, '%'))"</span>)</code></pre>
+  <p><code>CONCAT</code> rodea el texto buscado con comodines, de modo que <code>"gar"</code> se convierte en <code>%gar%</code> y coincide en cualquier posición. <code>UPPER</code> aplicado a ambos lados vuelve la comparación insensible a mayúsculas. El resultado es el comportamiento típico de un buscador: escribir <code>gar</code> encuentra <code>García</code>, <code>GARCÍA</code> y <code>Melgar</code>.</p>
+
+  <div class="note">
+    <span class="lbl">Sobre el nombre de los métodos</span>
+    <p>Spring Data también sabe deducir la consulta a partir del nombre del método (<code>findByEmpNombreContainingIgnoreCase</code>). Ese mecanismo requiere que el nombre respete <em>camelCase</em> exacto de los atributos. Como aquí los atributos usan guiones bajos, ese análisis no funcionaría; el <code>@Query</code> explícito resuelve el problema y el nombre del método queda como simple descripción legible.</p>
+  </div>
+</section>
+
+<!-- ==================== 7 ==================== -->
+<section id="service">
+  <div class="eyebrow">07</div>
+  <h2>EmpleadosService · el cerebro del módulo</h2>
+  <div class="rule"></div>
+
+  <p>Aquí ocurre todo lo que no es ni HTTP ni SQL: la traducción entre los dos mundos y las decisiones sobre qué hacer cuando algo no existe.</p>
+
+<pre><code><span class="a">@Slf4j</span>
+<span class="a">@Service</span>
+<span class="k">public class</span> <span class="t">EmpleadosService</span> {
+
+    <span class="k">private final</span> <span class="t">EmpleadosRepository</span> repo;
+
+    <span class="k">public</span> <span class="f">EmpleadosService</span>(EmpleadosRepository repo) {  <span class="c">// inyección por constructor</span>
+        <span class="k">this</span>.repo = repo;
+    }
+    ...
+}</code></pre>
+
+  <ul>
+    <li><code>@Service</code> — declara la clase como bean de Spring, disponible para inyectarse en el Controller.</li>
+    <li><code>@Slf4j</code> — Lombok crea el objeto <code>log</code> que se usa en <code>log.error(...)</code>.</li>
+    <li>El constructor recibe el repositorio. Spring lo detecta al arrancar y le pasa automáticamente la implementación generada. El campo es <code>final</code>, así que la dependencia queda fija durante toda la vida del objeto.</li>
+  </ul>
+
+  <h3>Los dos conversores</h3>
+  <p>Son <code>private</code> porque nadie fuera del Service debe usarlos: son mecánica interna de la traducción.</p>
+
+<pre><code><span class="k">private</span> <span class="t">EmpleadosEntity</span> <span class="f">convertirAEntity</span>(EmpleadosDTO dto) {
+    EmpleadosEntity entity = <span class="k">new</span> <span class="t">EmpleadosEntity</span>();
+    entity.setEmp_nombre(dto.getEmp_nombre());
+    <span class="c">// ... campo por campo, 21 en total</span>
+    <span class="k">return</span> entity;   <span class="c">// nota: emp_id NO se copia</span>
+}</code></pre>
+
+  <div class="note">
+    <span class="lbl">Por qué no se copia el emp_id</span>
+    <p>Al crear un empleado, la entidad debe llegar con su <code>@Id</code> en <code>null</code>. Es esa ausencia la que hace que <code>save()</code> ejecute un <code>INSERT</code> y deje que la base genere el identificador. Si el ID viniera con valor, <code>save()</code> interpretaría la operación como un <code>UPDATE</code> y sobrescribiría un registro existente.</p>
+  </div>
+
+<pre><code><span class="k">private</span> <span class="t">EmpleadosDTO</span> <span class="f">convertirADTO</span>(EmpleadosEntity respuesta) {
+    EmpleadosDTO dto = <span class="k">new</span> <span class="t">EmpleadosDTO</span>();
+    dto.setEmp_id(respuesta.getEmp_id());   <span class="c">// aquí SÍ, ya existe</span>
+    dto.setEmp_nombre(respuesta.getEmp_nombre());
+    ...
+}</code></pre>
+
+  <h3>Los cuatro patrones de método que se repiten</h3>
+
+  <h4>A · Retorno de un objeto que puede no existir</h4>
+<pre><code><span class="k">public</span> <span class="t">EmpleadosDTO</span> <span class="f">obtenerPorId</span>(Long id) {
+    Optional&lt;EmpleadosEntity&gt; entidadOpcional = repo.findById(id);
+    <span class="k">if</span> (entidadOpcional.isPresent()) {
+        <span class="k">return</span> convertirADTO(entidadOpcional.get());
+    }
+    <span class="k">return null</span>;
+}</code></pre>
+  <p>El repositorio devuelve un <code>Optional</code>, que es una caja que puede venir con contenido o vacía. <code>isPresent()</code> pregunta si trae algo y <code>get()</code> lo extrae. Ese <code>null</code> de retorno es la señal que después interpreta el Controller para responder <code>404 Not Found</code>. Este mismo esqueleto se repite en <code>buscarPorCorreo</code>, <code>buscarPorDui</code> y <code>buscarPorUsuario</code>.</p>
+
+  <h4>B · Retorno de lista</h4>
+<pre><code><span class="k">public</span> List&lt;EmpleadosDTO&gt; <span class="f">obtenerPorEstado</span>(String estado) {
+    List&lt;EmpleadosEntity&gt; entidades = repo.findByEmp_estado(estado);
+    <span class="k">return</span> entidades.stream()
+            .map(<span class="k">this</span>::convertirADTO)   <span class="c">// aplica el conversor a cada elemento</span>
+            .collect(Collectors.toList());
+}</code></pre>
+  <p><code>.stream()</code> abre una tubería sobre la lista, <code>.map()</code> transforma cada entidad en su DTO y <code>.collect()</code> recoge el resultado en una lista nueva. <code>this::convertirADTO</code> es una referencia a método: equivale a escribir <code>entity -> convertirADTO(entity)</code>. Una lista sin coincidencias no es un error, simplemente sale vacía. <code>obtenerTodos()</code> hace lo mismo con un <code>for</code> clásico en lugar de streams; el resultado es idéntico.</p>
+
+  <h4>C · Eliminación verificada</h4>
+<pre><code><span class="k">public boolean</span> <span class="f">eliminarEmpleado</span>(Long id) {
+    <span class="k">if</span> (repo.existsById(id)) {
+        repo.deleteById(id);
+        <span class="k">return true</span>;
+    }
+    <span class="k">return false</span>;
+}</code></pre>
+  <p>La comprobación previa evita la excepción que lanzaría <code>deleteById()</code> sobre un ID inexistente. El <code>boolean</code> le permite al Controller distinguir entre «eliminado» y «no estaba».</p>
+
+  <h4>D · Actualización sobre el registro existente</h4>
+<pre><code><span class="k">public</span> <span class="t">EmpleadosDTO</span> <span class="f">actualizarData</span>(<span class="a">@Valid</span> EmpleadosDTO dto, Long id) {
+    <span class="k">try</span> {
+        Optional&lt;EmpleadosEntity&gt; registroExistente = repo.findById(id);   <span class="c">// 1</span>
+        <span class="k">if</span> (registroExistente.isPresent()) {                             <span class="c">// 2</span>
+            EmpleadosEntity entity = registroExistente.get();             <span class="c">// 3</span>
+            entity.setEmp_nombre(dto.getEmp_nombre());                    <span class="c">// 4</span>
+            ...
+            EmpleadosEntity datosGuardados = repo.save(entity);           <span class="c">// 5</span>
+            <span class="k">return</span> convertirADTO(datosGuardados);                       <span class="c">// 6</span>
+        }
+        <span class="k">return null</span>;
+    } <span class="k">catch</span> (Exception e) {
+        log.error(<span class="s">"Ooops, ocurrió un error al procesar la información"</span>);
+        <span class="k">return null</span>;
+    }
+}</code></pre>
+  <p>La clave está en el paso 3: no se construye una entidad nueva, se recupera la que ya existe en la base. Esa entidad <strong>conserva su <code>emp_id</code></strong>, y por eso el <code>save()</code> del paso 5 genera un <code>UPDATE</code> y no un <code>INSERT</code>. Los <code>setters</code> del paso 4 solo sobrescriben los valores modificables.</p>
+
+  <div class="note warn">
+    <span class="lbl">Dos advertencias sobre este método</span>
+    <p>El <code>@Valid</code> del parámetro no hace nada aquí: las validaciones ya se ejecutaron en el Controller y esta anotación solo surte efecto sobre parámetros de beans interceptados. Además, el <code>catch</code> devuelve <code>null</code>, con lo que un fallo real de base de datos se vuelve indistinguible de un «no encontrado» — y el Controller termina respondiendo <code>null</code> en lugar de un código de error.</p>
+  </div>
+</section>
+
+<!-- ==================== 8 ==================== -->
+<section id="controller">
+  <div class="eyebrow">08</div>
+  <h2>EmpleadosController · la cara HTTP</h2>
+  <div class="rule"></div>
+
+<pre><code><span class="a">@Slf4j</span>
+<span class="a">@RestController</span>
+<span class="a">@RequestMapping</span>(<span class="s">"/api/empleados"</span>)
+<span class="k">public class</span> <span class="t">EmpleadosController</span> {
+
+    <span class="k">private final</span> <span class="t">EmpleadosService</span> service;
+
+    <span class="k">public</span> <span class="f">EmpleadosController</span>(EmpleadosService service) {
+        <span class="k">this</span>.service = service;
+    }
+    ...
+}</code></pre>
+
+  <table>
+    <thead><tr><th>Anotación</th><th>Efecto</th></tr></thead>
+    <tbody>
+      <tr><td><code>@RestController</code></td><td>Combina <code>@Controller</code> y <code>@ResponseBody</code>: cada retorno de método se serializa directamente a JSON en vez de buscar una plantilla HTML.</td></tr>
+      <tr><td><code>@RequestMapping("/api/empleados")</code></td><td>Prefijo común de todas las rutas de la clase. Cada método añade su parte a partir de ahí.</td></tr>
+      <tr><td><code>@PostMapping</code> · <code>@GetMapping</code> · <code>@PutMapping</code> · <code>@DeleteMapping</code></td><td>Asocian el método Java con un verbo HTTP y una ruta.</td></tr>
+      <tr><td><code>@RequestBody</code></td><td>Toma el cuerpo JSON de la petición y lo convierte en un objeto Java (lo hace Jackson).</td></tr>
+      <tr><td><code>@PathVariable</code></td><td>Extrae un fragmento de la URL. En <code>/api/empleados/7</code>, la ruta <code>/{id}</code> hace que <code>id</code> valga <code>7L</code>.</td></tr>
+      <tr><td><code>@Valid</code></td><td>Activa las validaciones declaradas en el DTO antes de ejecutar el cuerpo del método.</td></tr>
+    </tbody>
+  </table>
+
+  <h3>Cómo llega el valor desde la URL hasta el Repository</h3>
+  <p>Este es el punto que suele quedar difuso. La ruta del ejemplo es <code>GET /api/empleados/correo/juan@petcore.sv</code>:</p>
+
+  <div class="trace">
+    <div class="step" data-n="1">
+      <h5>Spring hace coincidir la URL con la plantilla de ruta</h5>
+      <p>La plantilla <code>/correo/{correo}</code> tiene un hueco llamado <code>correo</code>. El texto que ocupa esa posición en la URL real se convierte en el argumento del método.</p>
+<pre><code><span class="a">@GetMapping</span>(<span class="s">"/correo/{correo}"</span>)
+<span class="k">public</span> ResponseEntity&lt;...&gt; <span class="f">obtenerPorCorreo</span>(<span class="a">@PathVariable</span> String correo)
+<span class="c">// correo = "juan@petcore.sv"</span></code></pre>
+    </div>
+    <div class="step" data-n="2">
+      <h5>El Controller pasa la variable al Service</h5>
+      <p>Una llamada a método ordinaria. No hay magia: el mismo <code>String</code> viaja por la pila de llamadas.</p>
+<pre><code>EmpleadosDTO dto = service.buscarPorCorreo(correo);</code></pre>
+    </div>
+    <div class="step" data-n="3">
+      <h5>El Service la reenvía al Repository</h5>
+<pre><code>Optional&lt;EmpleadosEntity&gt; entidadOpcional = repo.findByEmp_correo(correo);</code></pre>
+    </div>
+    <div class="step" data-n="4">
+      <h5>Spring Data enlaza el argumento con el parámetro de la consulta</h5>
+      <p>El <code>@Param("emp_correo")</code> de la firma indica dónde debe colocarse el valor dentro del JPQL. Hibernate genera entonces una sentencia preparada.</p>
+<pre><code><span class="c">-- SQL real enviado a la base</span>
+SELECT e.* FROM TBL_EMPLEADOS e WHERE e.EMP_CORREO = ?
+<span class="c">-- parámetro 1 = 'juan@petcore.sv'</span></code></pre>
+    </div>
+    <div class="step" data-n="5">
+      <h5>El resultado sube de vuelta convirtiéndose en cada capa</h5>
+      <p>Fila → <code>EmpleadosEntity</code> (Hibernate) → <code>EmpleadosDTO</code> (<code>convertirADTO</code>) → <code>ApiResponse</code> (Controller) → JSON (Jackson).</p>
+    </div>
+  </div>
+
+  <h3>El patrón de respuesta de cada endpoint</h3>
+<pre><code><span class="k">try</span> {
+    EmpleadosDTO dto = service.buscarPorCorreo(correo);
+    <span class="k">if</span> (dto != <span class="k">null</span>) {
+        <span class="k">return</span> ResponseEntity.ok(<span class="k">new</span> ApiResponse&lt;&gt;(<span class="k">true</span>, <span class="s">"Proceso completado"</span>, dto));
+    }
+    log.warn(<span class="s">"No se encontró el empleado solicitado"</span>);
+    <span class="k">return</span> ResponseEntity.status(HttpStatus.NOT_FOUND)
+            .body(<span class="k">new</span> ApiResponse&lt;&gt;(<span class="k">false</span>, <span class="s">"No se encontró un empleado con el correo: "</span> + correo, <span class="k">null</span>));
+} <span class="k">catch</span> (Exception e) {
+    log.error(<span class="s">"Error crítico ..."</span>);
+    <span class="k">return</span> ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+            .body(<span class="k">new</span> ApiResponse&lt;&gt;(<span class="k">false</span>, <span class="s">"No se pudo obtener los datos"</span>, <span class="k">null</span>));
+}</code></pre>
+
+  <p>Se distinguen tres desenlaces, y cada uno tiene su código de estado:</p>
+  <table>
+    <thead><tr><th>Situación</th><th>Estado</th><th>Cuerpo</th></tr></thead>
+    <tbody>
+      <tr><td>El dato existe</td><td><code>200 OK</code></td><td><code>status:true</code> + los datos</td></tr>
+      <tr><td>El dato no existe</td><td><code>404 Not Found</code></td><td><code>status:false</code> + motivo, <code>data:null</code></td></tr>
+      <tr><td>Falla técnica inesperada</td><td><code>500 Internal Server Error</code></td><td><code>status:false</code> + mensaje genérico</td></tr>
+    </tbody>
+  </table>
+
+  <p>El uso de <code>log</code> sigue la severidad del suceso: <code>log.info</code> para operaciones normales, <code>log.warn</code> para algo que no se encontró pero no es un fallo, y <code>log.error</code> para excepciones. Esos registros quedan en el servidor y no viajan al cliente.</p>
+</section>
+
+<!-- ==================== 9 ==================== -->
+<section id="apiresponse">
+  <div class="eyebrow">09</div>
+  <h2>ApiResponse · el sobre común</h2>
+  <div class="rule"></div>
+
+  <p>Todos los endpoints devuelven <code>ResponseEntity&lt;ApiResponse&lt;T&gt;&gt;</code>. Son dos envoltorios con funciones distintas:</p>
+
+  <ul>
+    <li><strong><code>ResponseEntity</code></strong> pertenece a Spring y controla la capa HTTP: el código de estado y las cabeceras.</li>
+    <li><strong><code>ApiResponse&lt;T&gt;</code></strong> es una clase propia del proyecto y da forma al cuerpo. Su parámetro genérico <code>&lt;T&gt;</code> permite que el mismo sobre transporte un <code>EmpleadosDTO</code>, una <code>List&lt;EmpleadosDTO&gt;</code> o nada (<code>Void</code>).</li>
+  </ul>
+
+<pre><code><span class="c">// Los tres argumentos del constructor, en orden:</span>
+<span class="k">new</span> ApiResponse&lt;&gt;(<span class="k">true</span>, <span class="s">"Proceso completado"</span>, dto);
+<span class="c">//                ↑ éxito  ↑ mensaje legible   ↑ carga útil</span>
+
+<span class="c">// JSON resultante</span>
+{
+  <span class="s">"status"</span>: <span class="k">true</span>,
+  <span class="s">"message"</span>: <span class="s">"Proceso completado"</span>,
+  <span class="s">"data"</span>: { <span class="s">"emp_id"</span>: <span class="n">14</span>, <span class="s">"emp_nombre"</span>: <span class="s">"Juan"</span>, ... }
+}</code></pre>
+
+  <p>La ventaja es la uniformidad: el front escribe una sola función para interpretar respuestas y la reutiliza en todos los módulos, porque la estructura nunca cambia.</p>
+</section>
+
+<!-- ==================== 10 ==================== -->
+<section id="flujo-post">
+  <div class="eyebrow">10</div>
+  <h2><span class="tag post">POST</span> &nbsp;Crear un empleado</h2>
+  <div class="rule"></div>
+  <p><code>POST /api/empleados</code> con el empleado en el cuerpo.</p>
+
+  <div class="trace">
+    <div class="step" data-n="1">
+      <h5>Jackson deserializa el JSON</h5>
+      <p>Spring instancia un <code>EmpleadosDTO</code> vacío y llama a cada <code>setter</code> generado por Lombok, emparejando las claves del JSON con los nombres de los atributos.</p>
+    </div>
+    <div class="step" data-n="2">
+      <h5>Se ejecutan las validaciones por el <code>@Valid</code></h5>
+      <p>Si el DUI no cumple el patrón o la contraseña tiene menos de 8 caracteres, el proceso se detiene aquí con <code>400 Bad Request</code> y el mensaje <code>ERR..</code> correspondiente. El Service nunca llega a ejecutarse.</p>
+    </div>
+    <div class="step" data-n="3">
+      <h5>El Controller delega</h5>
+<pre><code>EmpleadosDTO dto = service.nuevoEmpleado(json);</code></pre>
+    </div>
+    <div class="step" data-n="4">
+      <h5>El Service convierte DTO → Entity</h5>
+      <p><code>convertirAEntity(dto)</code> copia los 21 campos y deja <code>emp_id</code> en <code>null</code>.</p>
+    </div>
+    <div class="step" data-n="5">
+      <h5>El Repository persiste</h5>
+<pre><code>EmpleadosEntity respuesta = repo.save(datosConvertidos);
+<span class="c">-- INSERT INTO TBL_EMPLEADOS (EMP_NOMBRE, EMP_APELLIDO, ...) VALUES (?, ?, ...)</span></code></pre>
+      <p>La base asigna el <code>EMP_ID</code> por <code>IDENTITY</code> e Hibernate lo escribe de vuelta en el objeto. Por eso <code>respuesta</code> ya trae el identificador aunque <code>datosConvertidos</code> no lo tuviera.</p>
+    </div>
+    <div class="step" data-n="6">
+      <h5>El Service convierte Entity → DTO</h5>
+      <p><code>convertirADTO(respuesta)</code>, esta vez incluyendo <code>emp_id</code>.</p>
+    </div>
+    <div class="step" data-n="7">
+      <h5>El Controller responde</h5>
+<pre><code><span class="k">return</span> ResponseEntity.ok(<span class="k">new</span> ApiResponse&lt;&gt;(<span class="k">true</span>, <span class="s">"Procceso completado"</span>, dto));</code></pre>
+    </div>
+  </div>
+
+  <div class="note warn">
+    <span class="lbl">Dos ajustes para la defensa</span>
+    <p>Una creación exitosa debería responder <code>201 Created</code> en lugar de <code>200 OK</code>, ya que ese es el código que la rúbrica pide para recursos nuevos. Y antes del <code>save()</code> convendría llamar a <code>existsByEmp_correo</code>, <code>existsByEmp_dui</code> y <code>existsByEmp_nombre_usuario</code> para devolver un <code>409 Conflict</code> explicativo en vez de un <code>500</code>. De paso, el mensaje dice «Procceso» con dos ces.</p>
+  </div>
+</section>
+
+<!-- ==================== 11 ==================== -->
+<section id="flujo-get">
+  <div class="eyebrow">11</div>
+  <h2><span class="tag get">GET</span> &nbsp;Consultar</h2>
+  <div class="rule"></div>
+
+  <h3>Listado completo</h3>
+<pre><code>GET /api/empleados
+  → Controller.obtenerDatos()
+  → service.obtenerTodos()
+  → repo.findAll()                     <span class="c">// SELECT * FROM TBL_EMPLEADOS</span>
+  → List&lt;EmpleadosEntity&gt;
+  → for + convertirADTO()              <span class="c">// una conversión por fila</span>
+  → List&lt;EmpleadosDTO&gt;  →  200 OK</code></pre>
+  <p>Cuando no hay registros, la lista sale vacía y la respuesta sigue siendo <code>200 OK</code> con <code>"data": []</code>. Una colección vacía es un resultado válido, no un error.</p>
+
+  <h3>Por identificador</h3>
+<pre><code>GET /api/empleados/7
+  → <span class="a">@PathVariable</span> Long id = 7
+  → service.obtenerPorId(7)
+  → repo.findById(7)                   <span class="c">// Optional&lt;EmpleadosEntity&gt;</span>
+  → isPresent() ? convertirADTO(...) : null</code></pre>
+
+  <div class="note bad">
+    <span class="lbl">Inconsistencia</span>
+    <p>A diferencia de <code>obtenerPorCorreo</code>, este método <strong>no comprueba si el DTO es <code>null</code></strong>. Consultar un ID inexistente responde <code>200 OK</code> con <code>"data": null</code>, cuando debería ser <code>404 Not Found</code>. Los endpoints de correo, DUI y usuario sí lo hacen bien y sirven de modelo.</p>
+  </div>
+
+  <h3>Por campo único (correo, DUI, usuario)</h3>
+  <p>Los tres comparten la estructura descrita en la sección 8: <code>Optional</code> en el repositorio, <code>null</code> como señal en el Service y decisión <code>200</code>/<code>404</code> en el Controller.</p>
+
+  <h3>Por estado o por rol</h3>
+<pre><code>GET /api/empleados/estado/Activo   → repo.findByEmp_estado(<span class="s">"Activo"</span>)
+GET /api/empleados/rol/2           → repo.findByEmp_rol_id(2L)</code></pre>
+  <p>Devuelven listas, con la conversión mediante <code>stream().map(this::convertirADTO)</code>. El valor de <code>rolId</code> llega como <code>Long</code> porque así está declarado el <code>@PathVariable</code>; Spring hace la conversión de texto a número y responde <code>400</code> si la URL trae algo que no es numérico.</p>
+</section>
+
+<!-- ==================== 12 ==================== -->
+<section id="flujo-put">
+  <div class="eyebrow">12</div>
+  <h2><span class="tag put">PUT</span> &nbsp;Actualizar</h2>
+  <div class="rule"></div>
+  <p><code>PUT /api/empleados/7</code> con el empleado completo en el cuerpo.</p>
+
+<pre><code><span class="a">@PutMapping</span>(<span class="s">"/{id}"</span>)
+<span class="k">public</span> ResponseEntity&lt;ApiResponse&lt;EmpleadosDTO&gt;&gt; <span class="f">actualizarEmpleado</span>(
+        <span class="a">@PathVariable</span> Long id,                    <span class="c">// ← de la URL</span>
+        <span class="a">@Valid</span> <span class="a">@RequestBody</span> EmpleadosDTO dto)      <span class="c">// ← del cuerpo</span></code></pre>
+
+  <p>Este endpoint recibe información por <strong>dos canales distintos a la vez</strong>: el identificador viaja en la ruta y los datos nuevos en el cuerpo. Ambos se pasan al Service en una sola llamada, con el orden invertido respecto a la firma del Controller:</p>
+<pre><code>EmpleadosDTO data = service.actualizarData(dto, id);
+<span class="c">//                                        ↑datos ↑id</span></code></pre>
+
+  <p>Dentro del Service ocurre la secuencia descrita en el patrón D: buscar la entidad existente, sobrescribir sus campos con los del DTO y guardar. Como la entidad recuperada conserva su <code>emp_id</code>, <code>save()</code> genera <code>UPDATE ... WHERE EMP_ID = 7</code>.</p>
+
+  <p>Al ser <code>PUT</code>, la semántica es de reemplazo total: el cuerpo debe traer todos los campos, porque los que falten se escribirán como nulos. Una actualización parcial correspondería a <code>PATCH</code>.</p>
+
+  <div class="note bad">
+    <span class="lbl">Bug visible</span>
+    <p>Cuando el ID no existe, el Service devuelve <code>null</code> y el Controller ejecuta <code>return null;</code>. Spring interpreta ese retorno nulo como una respuesta <code>200 OK</code> con cuerpo vacío, lo que deja al cliente sin saber qué pasó. Debería ser un <code>404 Not Found</code> con su <code>ApiResponse</code>, siguiendo el mismo patrón del <code>DELETE</code>.</p>
+  </div>
+</section>
+
+<!-- ==================== 13 ==================== -->
+<section id="flujo-delete">
+  <div class="eyebrow">13</div>
+  <h2><span class="tag del">DELETE</span> &nbsp;Eliminar</h2>
+  <div class="rule"></div>
+
+<pre><code>DELETE /api/empleados/7
+  → service.eliminarEmpleado(7)
+      → repo.existsById(7)     <span class="c">// ¿existe? consulta de conteo</span>
+      → repo.deleteById(7)     <span class="c">// DELETE FROM TBL_EMPLEADOS WHERE EMP_ID = 7</span>
+      → <span class="k">true</span>
+  → 204 No Content   (si existía)
+  → 404 Not Found    (si no existía)</code></pre>
+
+  <p>El tipo genérico es <code>ApiResponse&lt;Void&gt;</code> porque una eliminación no tiene datos que devolver; el tercer argumento del constructor va en <code>null</code>.</p>
+
+  <div class="note warn">
+    <span class="lbl">Matiz sobre el 204</span>
+    <p><code>204 No Content</code> significa literalmente «sin cuerpo». Al adjuntar un <code>ApiResponse</code> a esa respuesta, muchos clientes lo descartan y el mensaje nunca llega. La combinación coherente es <code>204</code> sin cuerpo, o bien <code>200 OK</code> con el mensaje.</p>
+  </div>
+
+  <div class="note">
+    <span class="lbl">Sobre las llaves foráneas</span>
+    <p>Si otras tablas referencian al empleado, la base rechazará el <code>DELETE</code> por integridad referencial y la excepción terminará como <code>500</code>. En sistemas con historial suele preferirse el borrado lógico: cambiar <code>EMP_ESTADO</code> a <code>Inactivo</code> en lugar de eliminar la fila. La columna de estado ya existe para eso.</p>
+  </div>
+</section>
+
+<!-- ==================== 14 ==================== -->
+<section id="flujo-busqueda">
+  <div class="eyebrow">14</div>
+  <h2>Búsquedas parciales por nombre y apellido</h2>
+  <div class="rule"></div>
+
+  <p>Son los únicos endpoints pensados para un buscador escrito por una persona, donde el texto es aproximado.</p>
+
+<pre><code>GET /api/empleados/buscar-nombre/gar
+  → service.buscarPorNombre(<span class="s">"gar"</span>)
+  → repo.findByEmp_nombreContainingIgnoreCase(<span class="s">"gar"</span>)</code></pre>
+
+  <p>Transformación del parámetro dentro de la consulta:</p>
+<pre><code><span class="s">"gar"</span>
+  → CONCAT(<span class="s">'%'</span>, <span class="s">'gar'</span>, <span class="s">'%'</span>)     =  <span class="s">'%gar%'</span>
+  → UPPER(<span class="s">'%gar%'</span>)              =  <span class="s">'%GAR%'</span>
+  → UPPER(EMP_NOMBRE) LIKE <span class="s">'%GAR%'</span></code></pre>
+
+  <table>
+    <thead><tr><th>Valor en la tabla</th><th>Comparación</th><th>¿Coincide?</th></tr></thead>
+    <tbody>
+      <tr><td>García</td><td>GARCÍA contiene GAR</td><td style="color:var(--ok)">sí</td></tr>
+      <tr><td>MELGAR</td><td>MELGAR contiene GAR</td><td style="color:var(--ok)">sí</td></tr>
+      <tr><td>garrido</td><td>GARRIDO contiene GAR</td><td style="color:var(--ok)">sí</td></tr>
+      <tr><td>Gómez</td><td>GÓMEZ no contiene GAR</td><td style="color:var(--err)">no</td></tr>
+    </tbody>
+  </table>
+
+  <p>El comodín <code>%</code> a ambos lados es lo que permite coincidir en cualquier posición del texto. Colocado solo al final (<code>'gar%'</code>) buscaría únicamente por el inicio de la palabra.</p>
+
+  <div class="note warn">
+    <span class="lbl">Limitaciones a tener en cuenta</span>
+    <p>El <code>UPPER</code> no elimina las tildes: buscar <code>garcia</code> sin acento no encuentra <code>García</code>. Y como el parámetro llega por la URL, un espacio o un carácter especial necesita codificarse (<code>%20</code>); para búsquedas de texto libre resulta más robusto usar <code>@RequestParam</code> — <code>/buscar?nombre=juan+perez</code> — en lugar de <code>@PathVariable</code>.</p>
+  </div>
+</section>
+
+<!-- ==================== 15 ==================== -->
+<section id="endpoints">
+  <div class="eyebrow">15</div>
+  <h2>Tabla completa de endpoints</h2>
+  <div class="rule"></div>
+
+  <table>
+    <thead><tr><th>Verbo</th><th>Ruta</th><th>Método del Service</th><th>Método del Repository</th><th>Devuelve</th></tr></thead>
+    <tbody>
+      <tr><td><span class="tag post">POST</span></td><td><code>/api/empleados</code></td><td><code>nuevoEmpleado</code></td><td><code>save</code></td><td>DTO creado</td></tr>
+      <tr><td><span class="tag get">GET</span></td><td><code>/api/empleados</code></td><td><code>obtenerTodos</code></td><td><code>findAll</code></td><td>Lista</td></tr>
+      <tr><td><span class="tag get">GET</span></td><td><code>/api/empleados/{id}</code></td><td><code>obtenerPorId</code></td><td><code>findById</code></td><td>DTO o null</td></tr>
+      <tr><td><span class="tag get">GET</span></td><td><code>/api/empleados/correo/{correo}</code></td><td><code>buscarPorCorreo</code></td><td><code>findByEmp_correo</code></td><td>DTO o 404</td></tr>
+      <tr><td><span class="tag get">GET</span></td><td><code>/api/empleados/dui/{dui}</code></td><td><code>buscarPorDui</code></td><td><code>findByEmp_dui</code></td><td>DTO o 404</td></tr>
+      <tr><td><span class="tag get">GET</span></td><td><code>/api/empleados/usuario/{usuario}</code></td><td><code>buscarPorUsuario</code></td><td><code>findByEmp_nombre_usuario</code></td><td>DTO o 404</td></tr>
+      <tr><td><span class="tag get">GET</span></td><td><code>/api/empleados/estado/{estado}</code></td><td><code>obtenerPorEstado</code></td><td><code>findByEmp_estado</code></td><td>Lista</td></tr>
+      <tr><td><span class="tag get">GET</span></td><td><code>/api/empleados/rol/{rolId}</code></td><td><code>obtenerPorRol</code></td><td><code>findByEmp_rol_id</code></td><td>Lista</td></tr>
+      <tr><td><span class="tag get">GET</span></td><td><code>/api/empleados/buscar-nombre/{nombre}</code></td><td><code>buscarPorNombre</code></td><td><code>findByEmp_nombreContainingIgnoreCase</code></td><td>Lista</td></tr>
+      <tr><td><span class="tag get">GET</span></td><td><code>/api/empleados/buscar-apellido/{apellido}</code></td><td><code>buscarPorApellido</code></td><td><code>findByEmp_apellidoContainingIgnoreCase</code></td><td>Lista</td></tr>
+      <tr><td><span class="tag put">PUT</span></td><td><code>/api/empleados/{id}</code></td><td><code>actualizarData</code></td><td><code>findById</code> + <code>save</code></td><td>DTO actualizado</td></tr>
+      <tr><td><span class="tag del">DEL</span></td><td><code>/api/empleados/{id}</code></td><td><code>eliminarEmpleado</code></td><td><code>existsById</code> + <code>deleteById</code></td><td>204 o 404</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- ==================== 16 ==================== -->
+<section id="inyeccion">
+  <div class="eyebrow">16</div>
+  <h2>Inyección de dependencias · cómo se conectan las capas</h2>
+  <div class="rule"></div>
+
+  <p>Ninguna clase de este módulo hace <code>new</code> sobre otra. El Controller no construye el Service, y el Service no construye el Repository. Esa tarea la asume Spring al arrancar la aplicación.</p>
+
+<pre><code><span class="c">// Al iniciar, Spring recorre el proyecto buscando anotaciones:</span>
+<span class="a">@RestController</span>  → crea un EmpleadosController
+<span class="a">@Service</span>         → crea un EmpleadosService
+<span class="a">@Repository</span>      → genera la implementación de EmpleadosRepository
+
+<span class="c">// Luego observa los constructores y va rellenando los huecos:</span>
+<span class="k">new</span> EmpleadosController( <span class="k">new</span> EmpleadosService( implementaciónDelRepositorio ) )</code></pre>
+
+  <p>Esos objetos únicos se llaman <em>beans</em> y viven en el contenedor de Spring durante toda la ejecución. Cuando llega una petición, Spring simplemente usa el Controller que ya construyó.</p>
+
+  <h3>Por qué el constructor y no <code>@Autowired</code> en el atributo</h3>
+  <p>El módulo usa inyección por constructor, que es la forma recomendada por Spring y la que valora la rúbrica de la defensa:</p>
+  <ul>
+    <li>El campo puede declararse <code>final</code>: la dependencia no cambia después de construido el objeto.</li>
+    <li>La clase no puede existir a medias. Si falta una dependencia, el fallo ocurre al arrancar, no en producción.</li>
+    <li>Permite escribir pruebas pasando un repositorio simulado por el constructor, sin necesidad de un contenedor de Spring.</li>
+    <li>El constructor deja las dependencias a la vista: si crece demasiado, es señal visible de que la clase asumió demasiadas responsabilidades.</li>
+  </ul>
+
+  <div class="note">
+    <span class="lbl">Alternativa equivalente</span>
+    <p>Lombok ofrece <code>@RequiredArgsConstructor</code>, que genera automáticamente ese constructor a partir de los campos <code>final</code>. Produce exactamente lo mismo con menos líneas escritas a mano.</p>
+  </div>
+</section>
+
+<!-- ==================== 17 ==================== -->
+<section id="mejoras">
+  <div class="eyebrow">17</div>
+  <h2>Puntos a revisar antes de la defensa</h2>
+  <div class="rule"></div>
+
+  <p>El módulo funciona y respeta la separación de capas. Estos son los detalles que un instructor probablemente señale, ordenados por impacto:</p>
+
+  <table>
+    <thead><tr><th>#</th><th>Hallazgo</th><th>Dónde</th><th>Corrección</th></tr></thead>
+    <tbody>
+      <tr><td>1</td><td>La contraseña se devuelve en cada respuesta</td><td><code>convertirADTO</code></td><td>Omitir <code>emp_contrasenia</code> en el DTO de salida y cifrarla antes de guardar</td></tr>
+      <tr><td>2</td><td>Las llaves foráneas son <code>Long</code>, no relaciones</td><td><code>EmpleadosEntity</code></td><td><code>@ManyToOne(fetch = LAZY)</code> con <code>@JoinColumn</code> hacia rol, turno, banco y tipo de cuenta</td></tr>
+      <tr><td>3</td><td><code>PUT</code> devuelve <code>null</code> si el ID no existe</td><td><code>actualizarEmpleado</code></td><td>Responder <code>404</code> con su <code>ApiResponse</code></td></tr>
+      <tr><td>4</td><td><code>GET /{id}</code> responde <code>200</code> con <code>data:null</code></td><td><code>obtenerDatosId</code></td><td>Comprobar <code>null</code> y responder <code>404</code></td></tr>
+      <tr><td>5</td><td>Los <code>existsBy...</code> nunca se usan</td><td><code>nuevoEmpleado</code></td><td>Validar duplicados y responder <code>409 Conflict</code></td></tr>
+      <tr><td>6</td><td>La creación responde <code>200</code> en vez de <code>201</code></td><td><code>nuevoEmpleado</code></td><td><code>ResponseEntity.status(HttpStatus.CREATED)</code></td></tr>
+      <tr><td>7</td><td><code>try/catch</code> repetido en cada endpoint</td><td>Todo el Controller</td><td><code>@RestControllerAdvice</code> con <code>@ExceptionHandler</code> centralizado</td></tr>
+      <tr><td>8</td><td>El Service no tiene interfaz</td><td><code>EmpleadosService</code></td><td>Extraer <code>IEmpleadosService</code> + implementación, por el principio de inversión de dependencias</td></tr>
+      <tr><td>9</td><td>Nomenclatura con guiones bajos</td><td>Entity y DTO</td><td>Java usa <em>camelCase</em>: <code>empNombre</code>. Habilita además las consultas derivadas por nombre de método</td></tr>
+      <tr><td>10</td><td>Sin <code>@Transactional</code> en la actualización</td><td><code>actualizarData</code></td><td>Anotar el método para garantizar atomicidad</td></tr>
+      <tr><td>11</td><td>El catálogo de errores se repite</td><td><code>EmpleadosDTO</code></td><td>Los códigos <code>ERR01</code>/<code>ERR02</code> se reinician en cada campo; conviene que sean únicos para poder rastrearlos</td></tr>
+    </tbody>
+  </table>
+
+  <div class="note">
+    <span class="lbl">Lo que ya está bien resuelto</span>
+    <p>Separación estricta de capas, inyección por constructor con campos <code>final</code>, validación en el punto de entrada con <code>@Valid</code>, consultas parametrizadas inmunes a inyección SQL, uso de <code>Optional</code> para resultados ausentes, respuesta uniforme con <code>ApiResponse</code> y registro de eventos con niveles diferenciados. Es la base que pide la rúbrica; lo anterior son ajustes sobre ella.</p>
+  </div>
+</section>
+
+<footer>
+  Módulo Empleados · PTC PetCore · Instituto Técnico Ricaldone — Desarrollo de Software<br>
+  Documento generado a partir de <code>EmpleadosController</code>, <code>EmpleadosService</code>, <code>EmpleadosRepository</code>, <code>EmpleadosEntity</code> y <code>EmpleadosDTO</code>.
+</footer>
+
+</main>
+</div>
+
+<script>
+// Resalta en el índice la sección visible
+const secciones = document.querySelectorAll('section[id]');
+const enlaces = document.querySelectorAll('.sidebar a');
+const observador = new IntersectionObserver((entradas) => {
+  entradas.forEach(entrada => {
+    if (entrada.isIntersecting) {
+      enlaces.forEach(a => a.classList.toggle('on', a.getAttribute('href') === '#' + entrada.target.id));
+    }
+  });
+}, { rootMargin: '-15% 0px -75% 0px' });
+secciones.forEach(s => observador.observe(s));
+</script>
+</body>
+</html>
